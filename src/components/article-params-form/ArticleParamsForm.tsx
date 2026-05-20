@@ -12,6 +12,7 @@ import {
 	contentWidthArr,
 	ArticleStateType,
 	defaultArticleState,
+	OptionType,
 } from 'src/constants/articleProps';
 import clsx from 'clsx';
 
@@ -31,7 +32,7 @@ export const ArticleParamsForm = (props: Props) => {
 	const [formState, setFormState] = useState(appliedState);
 
 	//состояние формы для открытия и закрытия ее
-	const [isOpen, setIsOpen] = useState(false);
+	const [isFormOpen, setIsFormOpen] = useState(false);
 
 	//ссылка на контейнер для клика вне кнопки и закрытия формы
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -51,32 +52,52 @@ export const ArticleParamsForm = (props: Props) => {
 
 	//Открыте/закрытие формы
 	const toggleMenu = () => {
-		setIsOpen((prev) => !prev);
+		setIsFormOpen((prev) => !prev);
 	};
 
 	//клик вне кнопки для закрытия формы
 	useEffect(() => {
-		const handleClickOutside = (event: MouseEvent) => {
-			if (!rootRef.current) return;
+		if (!isFormOpen) {
+			return;
+		}
 
-			if (!rootRef.current.contains(event.target as Node)) {
-				setIsOpen(false);
+		//клик мышкой
+		const handleClickOutside = (event: MouseEvent) => {
+			if (!rootRef.current?.contains(event.target as Node)) {
+				setIsFormOpen(false);
 			}
 		};
 
-		document.addEventListener('mousedown', handleClickOutside);
-
-		return () => {
-			document.removeEventListener('mousedown', handleClickOutside);
+		// нажатие по Escape
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (!rootRef.current?.contains(event.target as Node)) {
+				setIsFormOpen(false);
+			}
 		};
-	}, []);
+
+		window.addEventListener('mousedown', handleClickOutside);
+		window.addEventListener('keydown', handleKeyDown);
+
+		//убираеи обработчики при размонтировании
+		return () => {
+			window.removeEventListener('mousedown', handleClickOutside);
+			window.removeEventListener('keydown', handleKeyDown);
+		};
+	}, [isFormOpen]);
+
+	//общая функция для установки выбранного значения в настройках формы
+	const updateFormField =
+		(field: keyof ArticleStateType) => (value: OptionType) =>
+			setFormState((prev) => ({ ...prev, [field]: value }));
 
 	return (
 		<>
-			<ArrowButton isOpen={isOpen} onClick={toggleMenu} />
+			<ArrowButton isOpen={isFormOpen} onClick={toggleMenu} />
 			<aside
 				ref={rootRef}
-				className={clsx(styles.container, { [styles.container_open]: isOpen })}>
+				className={clsx(styles.container, {
+					[styles.container_open]: isFormOpen,
+				})}>
 				<form className={styles.form}>
 					<Text as='h2' size={31} weight={800} uppercase>
 						Задайте параметры
@@ -85,39 +106,29 @@ export const ArticleParamsForm = (props: Props) => {
 						selected={formState.fontFamilyOption}
 						options={fontFamilyOptions}
 						title='шрифт'
-						onChange={(selected) =>
-							setFormState((prev) => ({ ...prev, fontFamilyOption: selected }))
-						}></Select>
+						onChange={updateFormField('fontFamilyOption')}></Select>
 					<RadioGroup
 						selected={formState.fontSizeOption}
 						options={fontSizeOptions}
 						title='размер шрифта'
-						onChange={(selected) =>
-							setFormState((prev) => ({ ...prev, fontSizeOption: selected }))
-						}
+						onChange={updateFormField('fontSizeOption')}
 						name='font-size'></RadioGroup>
 					<Select
 						selected={formState.fontColor}
 						options={fontColors}
 						title={'цвет шрифта'}
-						onChange={(selected) =>
-							setFormState((prev) => ({ ...prev, fontColor: selected }))
-						}></Select>
+						onChange={updateFormField('fontColor')}></Select>
 					<Separator />
 					<Select
 						selected={formState.backgroundColor}
 						options={backgroundColors}
 						title='цвет фона'
-						onChange={(selected) =>
-							setFormState((prev) => ({ ...prev, backgroundColor: selected }))
-						}></Select>
+						onChange={updateFormField('backgroundColor')}></Select>
 					<Select
 						selected={formState.contentWidth}
 						options={contentWidthArr}
 						title='ширина контента'
-						onChange={(selected) =>
-							setFormState((prev) => ({ ...prev, contentWidth: selected }))
-						}></Select>
+						onChange={updateFormField('contentWidth')}></Select>
 					<div className={styles.bottomContainer}>
 						<Button
 							title='Сбросить'
